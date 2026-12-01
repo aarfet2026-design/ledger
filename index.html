@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LEDGER">
+<meta name="theme-color" content="#0A1628">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>ARAFAT LEDGER</title>
+<style>
+:root{--ink:#0A1628;--ink2:#12233D;--ink3:#1B3050;--gold:#C8A24A;--ivory:#F4EEDD;--mut:#8D9BB0;--on:#E0645E;--off:#2FB38A;--r:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--ink);color:var(--ivory);font:16px/1.5 "SF Arabic","Geeza Pro","Segoe UI",Tahoma,system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 90px)}
+.en{font-family:"Didot","Bodoni 72","Times New Roman",serif;letter-spacing:.18em}
+.wrap{max-width:560px;margin:auto;padding:0 16px}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 12px;border-bottom:1px solid var(--gold)}
+header b{font-size:19px;color:var(--gold)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.ic{width:42px;height:42px;border-radius:50%;border:1px solid var(--ink3);font-size:19px}
+.tot{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.card{background:var(--ink2);border:1px solid var(--ink3);border-radius:var(--r);padding:14px}
+.card small{color:var(--mut);display:block}
+.num{font-variant-numeric:tabular-nums;direction:ltr;display:inline-block;font-weight:700}
+.on{color:var(--on)}.off{color:var(--off)}
+input,select,textarea{width:100%;font:inherit;color:var(--ivory);background:var(--ink);border:1px solid var(--ink3);border-radius:10px;padding:12px;margin:4px 0 12px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--gold)}
+label{color:var(--mut);font-size:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--ink3)}
+.row small{color:var(--mut)}
+.btn{background:var(--gold);color:var(--ink);font-weight:700;padding:13px 18px;border-radius:12px;width:100%}
+.btn.ghost{background:none;border:1px solid var(--gold);color:var(--gold)}
+.btn.sm{width:auto;padding:9px 14px}
+.seg{display:flex;gap:8px;margin-bottom:12px}.seg button{flex:1;padding:11px;border-radius:10px;border:1px solid var(--ink3)}
+.seg button.a{background:var(--gold);color:var(--ink);font-weight:700}
+.seg.t button.a.on2{background:var(--on);color:#fff}.seg.t button.a.off2{background:var(--off);color:#fff}
+.fab{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 20px);left:20px;width:60px;height:60px;border-radius:50%;background:var(--gold);color:var(--ink);font-size:30px;box-shadow:0 6px 20px #0008}
+.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;z-index:9}
+.sheet{background:var(--ink2);width:100%;max-width:560px;margin:auto;border-radius:22px 22px 0 0;padding:20px 16px calc(env(safe-area-inset-bottom) + 20px);max-height:92vh;overflow:auto;border-top:2px solid var(--gold)}
+.lock{position:fixed;inset:0;background:var(--ink);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.dots{display:flex;gap:14px}.dots i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--gold)}.dots i.f{background:var(--gold)}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px;direction:ltr}.pad button{height:72px;border-radius:50%;border:1px solid var(--ink3);font-size:26px}
+.thumb{width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:14px}th{color:var(--gold);text-align:right;border-bottom:2px solid var(--gold);padding:8px 4px}td{padding:8px 4px;border-bottom:1px solid var(--ink3)}
+.empty{text-align:center;color:var(--mut);padding:40px 10px}
+.stm{background:#fff;color:#111;border-radius:var(--r);padding:18px;margin-top:14px}
+.stm th{color:#7a5d1c;border-color:#7a5d1c}.stm td{border-color:#ddd}.stm h2{margin:0;color:#7a5d1c}
+@media print{body{background:#fff;padding:0}.no{display:none!important}.stm{margin:0;padding:0;border-radius:0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const $=s=>document.querySelector(s),A=$('#app');
+const CUR={YER:'ريال يمني',SAR:'ريال سعودي'};
+let S={accounts:[],tx:[],pass:null},V={p:'home',id:null,cur:'YER',q:''},locked=false,buf='',mode='unlock',tmp='';
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+const num=s=>parseFloat(String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,٬\s]/g,'').replace('٫','.'))||0;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const today=()=>new Date().toISOString().slice(0,10);
+const hash=async s=>crypto.subtle?[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('AL'+s)))].map(x=>x.toString(16).padStart(2,'0')).join(''):'p'+s;
+/* التخزين */
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('arafat-ledger',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function load(){try{const d=await idb();return await new Promise(ok=>{const q=d.transaction('k').objectStore('k').get('s');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok()})}catch(e){}}
+async function save(){try{const d=await idb();d.transaction('k','readwrite').objectStore('k').put(S,'s')}catch(e){alert('تعذر الحفظ على الجهاز')}}
+/* حسابات */
+const bal=(id,c)=>S.tx.filter(t=>t.a===id&&t.c===c).reduce((s,t)=>s+(t.t==='on'?t.m:-t.m),0);
+const bhtml=b=>b===0?'<span class="num">0</span>':`<span class="num ${b>0?'on':'off'}">${fmt(Math.abs(b))}</span> <small>${b>0?'عليه':'له'}</small>`;
+const sumCur=c=>{let on=0,off=0;S.accounts.forEach(a=>{const b=bal(a.id,c);b>0?on+=b:off-=b});return{on,off}};
+/* العرض */
+function render(){
+ if(locked)return lockUI();
+ if(V.p==='home')home();else if(V.p==='acc')acc();else if(V.p==='stm')stm();
+}
+function home(){
+ const q=V.q.trim(),L=S.accounts.filter(a=>a.n.includes(q));
+ A.innerHTML=`<div class="wrap"><header><b class="en">ARAFAT LEDGER</b><button class="ic" data-a="set" aria-label="الإعدادات">⚙</button></header>
+ <div class="tot">${['YER','SAR'].map(c=>{const t=sumCur(c);return`<div class="card"><small>${CUR[c]}</small><div>عليهم <span class="num on">${fmt(t.on)}</span></div><div>لهم <span class="num off">${fmt(t.off)}</span></div></div>`}).join('')}</div>
+ <input id="q" placeholder="بحث عن حساب" value="${esc(V.q)}">
+ ${L.length?L.map(a=>`<div class="row" data-a="open" data-id="${a.id}"><div><b>${esc(a.n)}</b><br><small>${esc(a.p||'')}</small></div><div style="text-align:left">${['YER','SAR'].map(c=>`<div>${bhtml(bal(a.id,c))} <small>${c}</small></div>`).join('')}</div></div>`).join(''):'<div class="empty">لا توجد حسابات بعد. اضغط + لإضافة أول حساب.</div>'}
+ </div><button class="fab" data-a="addAcc" aria-label="إضافة حساب">+</button>`;
+ const q2=$('#q');q2.oninput=()=>{V.q=q2.value;const p=q2.selectionStart;home();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
+}
+function acc(){
+ const a=S.accounts.find(x=>x.id===V.id);if(!a){V.p='home';return render()}
+ const L=S.tx.filter(t=>t.a===a.id&&t.c===V.cur).sort((x,y)=>y.d.localeCompare(x.d)||y.ts-x.ts);
+ A.innerHTML=`<div class="wrap"><header><button class="ic" data-a="back" aria-label="رجوع">→</button><b>${esc(a.n)}</b><button class="ic" data-a="delAcc">🗑</button></header>
+ <div class="seg" style="margin-top:14px">${['YER','SAR'].map(c=>`<button data-a="cur" data-c="${c}" class="${V.cur===c?'a':''}">${CUR[c]}</button>`).join('')}</div>
+ <div class="card" style="text-align:center"><small>الرصيد</small><div style="font-size:28px">${bhtml(bal(a.id,V.cur))}</div></div>
+ <div style="display:flex;gap:10px;margin:14px 0"><button class="btn" data-a="addTx">عملية جديدة</button><button class="btn ghost" data-a="stm">كشف الحساب</button></div>
+ ${L.length?L.map(t=>`<div class="row"><div><b class="num ${t.t==='on'?'on':'off'}">${t.t==='on'?'عليه':'له'} ${fmt(t.m)}</b><br><small>${t.d}${t.n?' · '+esc(t.n):''}</small></div><div style="display:flex;gap:8px;align-items:center">${t.img?`<img class="thumb" src="${t.img}" data-a="img" data-id="${t.id}">`:''}<button data-a="delTx" data-id="${t.id}">✕</button></div></div>`).join(''):'<div class="empty">لا توجد عمليات بهذه العملة.</div>'}
+ </div>`;
+}
+function stm(){
+ const a=S.accounts.find(x=>x.id===V.id),L=S.tx.filter(t=>t.a===a.id&&t.c===V.cur).sort((x,y)=>x.d.localeCompare(y.d)||x.ts-y.ts);
+ let r=0,on=0,off=0;
+ const rows=L.map(t=>{t.t==='on'?(r+=t.m,on+=t.m):(r-=t.m,off+=t.m);return`<tr><td>${t.d}</td><td>${esc(t.n||'—')}</td><td class="num">${t.t==='on'?fmt(t.m):''}</td><td class="num">${t.t==='off'?fmt(t.m):''}</td><td class="num">${fmt(Math.abs(r))} ${r>0?'عليه':r<0?'له':''}</td></tr>`}).join('');
+ A.innerHTML=`<div class="wrap"><header class="no"><button class="ic" data-a="open" data-id="${a.id}">→</button><b>كشف الحساب</b><span></span></header>
+ <div class="no seg" style="margin-top:14px">${['YER','SAR'].map(c=>`<button data-a="cur2" data-c="${c}" class="${V.cur===c?'a':''}">${CUR[c]}</button>`).join('')}</div>
+ <div class="stm"><div style="display:flex;justify-content:space-between;border-bottom:2px solid #7a5d1c;padding-bottom:8px;margin-bottom:10px"><h2 class="en">ARAFAT LEDGER</h2><small>${new Date().toLocaleDateString('en-GB')}</small></div>
+ <p><b>الحساب:</b> ${esc(a.n)} &nbsp; <b>العملة:</b> ${CUR[V.cur]}</p>
+ <table><tr><th>التاريخ</th><th>البيان</th><th>عليه</th><th>له</th><th>الرصيد</th></tr>${rows||'<tr><td colspan="5">لا توجد عمليات</td></tr>'}
+ <tr><td colspan="2"><b>الإجمالي</b></td><td class="num"><b>${fmt(on)}</b></td><td class="num"><b>${fmt(off)}</b></td><td class="num"><b>${fmt(Math.abs(r))} ${r>0?'عليه':r<0?'له':''}</b></td></tr></table></div>
+ <div class="no" style="display:flex;gap:10px;margin-top:14px"><button class="btn" onclick="print()">طباعة / حفظ PDF</button><button class="btn ghost" data-a="share">مشاركة</button></div></div>`;
+ V.txt=`ARAFAT LEDGER\nكشف حساب: ${a.n}\nالعملة: ${CUR[V.cur]}\nالرصيد: ${fmt(Math.abs(r))} ${r>0?'عليه':r<0?'له':''}`;
+}
+/* النوافذ */
+function modal(h){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="sheet">${h}</div>`;m.onclick=e=>{if(e.target===m)m.remove()};document.body.appendChild(m);return m}
+function addAcc(){const m=modal(`<h3>حساب جديد</h3><label>الاسم</label><input id="n"><label>الجوال (اختياري)</label><input id="p" type="tel"><button class="btn" id="ok">حفظ</button>`);
+ m.querySelector('#ok').onclick=async()=>{const n=m.querySelector('#n').value.trim();if(!n)return alert('اكتب اسم الحساب');S.accounts.push({id:uid(),n,p:m.querySelector('#p').value.trim()});await save();m.remove();render()}}
+function addTx(){let t='on';const m=modal(`<h3>عملية جديدة</h3><div class="seg t"><button data-t="on" class="a on2">عليه</button><button data-t="off" class="off2">له</button></div>
+ <label>العملة</label><select id="c"><option value="YER">ريال يمني</option><option value="SAR">ريال سعودي</option></select>
+ <label>المبلغ</label><input id="m" inputmode="decimal" placeholder="0"><label>التاريخ</label><input id="d" type="date" value="${today()}">
+ <label>ملاحظة</label><textarea id="n" rows="2"></textarea><label>صورة السند أو الفاتورة</label><input id="f" type="file" accept="image/*"><button class="btn" id="ok">حفظ</button>`);
+ m.querySelector('#c').value=V.cur;
+ m.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{t=b.dataset.t;m.querySelectorAll('[data-t]').forEach(x=>x.className=x===b?'a '+(t==='on'?'on2':'off2'):'')});
+ const mi=m.querySelector('#m');mi.oninput=()=>{const raw=mi.value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g,'');const[i,...f]=raw.split('.');mi.value=(i?Number(i).toLocaleString('en-US'):'')+(f.length?'.'+f.join('').slice(0,2):'')};
+ m.querySelector('#ok').onclick=async()=>{const v=num(mi.value);if(v<=0)return alert('أدخل مبلغاً صحيحاً');const c=m.querySelector('#c').value,fl=m.querySelector('#f').files[0];
+  const img=fl?await shrink(fl):null;S.tx.push({id:uid(),ts:Date.now(),a:V.id,c,t,m:v,d:m.querySelector('#d').value||today(),n:m.querySelector('#n').value.trim(),img});V.cur=c;await save();m.remove();render()}}
+const shrink=f=>new Promise(ok=>{const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const k=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.7))};i.onerror=()=>ok(null);i.src=r.result};r.readAsDataURL(f)});
+function settings(){const m=modal(`<h3>الإعدادات</h3><button class="btn" id="pw">${S.pass?'تغيير الرمز السري':'تفعيل الرمز السري'}</button>${S.pass?'<br><br><button class="btn ghost" id="np">إلغاء الرمز السري</button>':''}<br><br>
+ <button class="btn ghost" id="ex">تصدير نسخة احتياطية</button><br><br><button class="btn ghost" id="im">استيراد نسخة احتياطية</button><input id="fi" type="file" accept=".json" hidden>`);
+ m.querySelector('#pw').onclick=()=>{m.remove();mode='set1';buf='';locked=true;render()};
+ const np=m.querySelector('#np');if(np)np.onclick=async()=>{if(confirm('إلغاء الرمز السري؟')){S.pass=null;await save();m.remove()}};
+ m.querySelector('#ex').onclick=()=>{const b=new Blob([JSON.stringify(S)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='arafat-ledger-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)};
+ const fi=m.querySelector('#fi');m.querySelector('#im').onclick=()=>fi.click();
+ fi.onchange=async()=>{try{const d=JSON.parse(await fi.files[0].text());if(!Array.isArray(d.accounts)||!Array.isArray(d.tx))throw 0;if(!confirm('سيتم استبدال البيانات الحالية. متابعة؟'))return;S=d;await save();m.remove();V={p:'home',cur:'YER',q:''};render()}catch(e){alert('ملف النسخة الاحتياطية غير صالح')}}}
+/* القفل */
+function lockUI(){const t={unlock:'أدخل الرمز السري',set1:'اختر رمزاً من 4 أرقام',set2:'أعد إدخال الرمز'}[mode];
+ A.innerHTML=`<div class="lock"><b class="en" style="color:var(--gold);font-size:22px">ARAFAT LEDGER</b><div>${t}</div><div class="dots">${[0,1,2,3].map(i=>`<i class="${i<buf.length?'f':''}"></i>`).join('')}</div>
+ <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button data-k="x" ${mode==='unlock'?'style="visibility:hidden"':''}>✕</button><button data-k="0">0</button><button data-k="d">⌫</button></div></div>`}
+async function key(k){
+ if(k==='d')buf=buf.slice(0,-1);else if(k==='x'){locked=false;buf=''}else if(buf.length<4)buf+=k;
+ if(buf.length===4){const h=await hash(buf);
+  if(mode==='unlock'){if(h===S.pass){locked=false;buf=''}else{buf='';navigator.vibrate&&navigator.vibrate(200)}}
+  else if(mode==='set1'){tmp=h;mode='set2';buf=''}
+  else{if(h===tmp){S.pass=h;await save();locked=false;mode='unlock'}else{mode='set1';alert('الرمزان غير متطابقين')}buf=''}}
+ render()}
+/* الأحداث */
+document.addEventListener('click',async e=>{
+ const k=e.target.closest('[data-k]');if(k)return key(k.dataset.k);
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,d=b.dataset;
+ if(a==='set')settings();else if(a==='addAcc')addAcc();else if(a==='open'){V.p='acc';V.id=d.id||V.id;render()}
+ else if(a==='back'){V.p='home';render()}else if(a==='cur'||a==='cur2'){V.cur=d.c;render()}
+ else if(a==='addTx')addTx();else if(a==='stm'){V.p='stm';render()}
+ else if(a==='delTx'){if(confirm('حذف هذه العملية؟')){S.tx=S.tx.filter(t=>t.id!==d.id);await save();render()}}
+ else if(a==='delAcc'){if(confirm('حذف الحساب وكل عملياته نهائياً؟')){S.accounts=S.accounts.filter(x=>x.id!==V.id);S.tx=S.tx.filter(t=>t.a!==V.id);await save();V.p='home';render()}}
+ else if(a==='img'){const t=S.tx.find(x=>x.id===d.id);modal(`<img src="${t.img}" style="width:100%;border-radius:12px">`)}
+ else if(a==='share'){if(navigator.share)navigator.share({title:'كشف حساب',text:V.txt}).catch(()=>{});else alert('استخدم زر الطباعة ثم احفظ PDF')}
+});
+(async()=>{const d=await load();if(d)S=d;if(S.pass){locked=true;mode='unlock'}render();
+ if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ navigator.storage&&navigator.storage.persist&&navigator.storage.persist()})();
+</script>
+</body>
+</html>
